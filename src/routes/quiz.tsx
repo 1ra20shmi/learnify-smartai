@@ -50,9 +50,11 @@ type Analysis = {
 type Difficulty = "easy" | "medium" | "hard" | "mixed" | "adaptive";
 
 export const Route = createFileRoute("/quiz")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    topic: typeof search["topic"] === "string" ? (search["topic"] as string) : undefined,
-    adaptive: search["adaptive"] === true || search["adaptive"] === "true" ? true : undefined,
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { topic?: string; adaptive?: boolean } => ({
+    ...(typeof search["topic"] === "string" ? { topic: search["topic"] as string } : {}),
+    ...(search["adaptive"] === true || search["adaptive"] === "true" ? { adaptive: true } : {}),
   }),
   head: () => ({
     meta: [

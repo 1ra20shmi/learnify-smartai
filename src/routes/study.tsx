@@ -18,9 +18,8 @@ import { analyzeMaterial, generateExplanation } from "@/lib/learnify.functions";
 import { errorMessage, type Level } from "@/lib/learnify";
 
 export const Route = createFileRoute("/study")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    topic: typeof search["topic"] === "string" ? (search["topic"] as string) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { topic?: string } =>
+    typeof search["topic"] === "string" ? { topic: search["topic"] as string } : {},
   head: () => ({
     meta: [
       { title: "Study material — Learnify AI" },
