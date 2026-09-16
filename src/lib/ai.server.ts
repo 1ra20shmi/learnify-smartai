@@ -50,7 +50,7 @@ export async function callAIText(params: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey()}`,
+      "Lovable-API-Key": apiKey(),
     },
     body: JSON.stringify({
       model: params.model ?? DEFAULT_MODEL,
@@ -83,7 +83,7 @@ export async function callAIJson<T>(params: {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey()}`,
+      "Lovable-API-Key": apiKey(),
     },
     body: JSON.stringify({
       model: params.model ?? DEFAULT_MODEL,
