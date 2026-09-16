@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FlashcardsRouteImport } from './routes/flashcards'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as StudyRouteImport } from './routes/study'
 import { Route as TopicsRouteImport } from './routes/topics'
@@ -26,9 +28,19 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlashcardsRoute = FlashcardsRouteImport.update({
+  id: '/flashcards',
+  path: '/flashcards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizRoute = QuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -50,7 +62,9 @@ const TopicsRoute = TopicsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/flashcards': typeof FlashcardsRoute
   '/login': typeof LoginRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/study': typeof StudyRoute
   '/topics': typeof TopicsRoute
@@ -58,7 +72,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/flashcards': typeof FlashcardsRoute
   '/login': typeof LoginRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/study': typeof StudyRoute
   '/topics': typeof TopicsRoute
@@ -67,21 +83,41 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/flashcards': typeof FlashcardsRoute
   '/login': typeof LoginRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/study': typeof StudyRoute
   '/topics': typeof TopicsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/login' | '/register' | '/study' | '/topics'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/flashcards'
+    | '/login'
+    | '/quiz'
+    | '/register'
+    | '/study'
+    | '/topics'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/login' | '/register' | '/study' | '/topics'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/flashcards'
+    | '/login'
+    | '/quiz'
+    | '/register'
+    | '/study'
+    | '/topics'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/flashcards'
     | '/login'
+    | '/quiz'
     | '/register'
     | '/study'
     | '/topics'
@@ -90,7 +126,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
+  FlashcardsRoute: typeof FlashcardsRoute
   LoginRoute: typeof LoginRoute
+  QuizRoute: typeof QuizRoute
   RegisterRoute: typeof RegisterRoute
   StudyRoute: typeof StudyRoute
   TopicsRoute: typeof TopicsRoute
@@ -112,11 +150,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flashcards': {
+      id: '/flashcards'
+      path: '/flashcards'
+      fullPath: '/flashcards'
+      preLoaderRoute: typeof FlashcardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz': {
+      id: '/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof QuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -146,7 +198,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
+  FlashcardsRoute: FlashcardsRoute,
   LoginRoute: LoginRoute,
+  QuizRoute: QuizRoute,
   RegisterRoute: RegisterRoute,
   StudyRoute: StudyRoute,
   TopicsRoute: TopicsRoute,
