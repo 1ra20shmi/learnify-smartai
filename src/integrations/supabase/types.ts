@@ -14,7 +14,499 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      flashcards: {
+        Row: {
+          back: string
+          concept: string
+          created_at: string
+          difficulty: string
+          front: string
+          id: string
+          reviewed_count: number
+          status: string
+          topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          back: string
+          concept?: string
+          created_at?: string
+          difficulty?: string
+          front: string
+          id?: string
+          reviewed_count?: number
+          status?: string
+          topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          back?: string
+          concept?: string
+          created_at?: string
+          difficulty?: string
+          front?: string
+          id?: string
+          reviewed_count?: number
+          status?: string
+          topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flashcards_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_progress: {
+        Row: {
+          flashcards_reviewed: number
+          id: string
+          last_activity: string
+          mastery: number
+          quizzes_taken: number
+          topic_id: string
+          understanding_level: string
+          user_id: string
+          videos_generated: number
+        }
+        Insert: {
+          flashcards_reviewed?: number
+          id?: string
+          last_activity?: string
+          mastery?: number
+          quizzes_taken?: number
+          topic_id: string
+          understanding_level?: string
+          user_id: string
+          videos_generated?: number
+        }
+        Update: {
+          flashcards_reviewed?: number
+          id?: string
+          last_activity?: string
+          mastery?: number
+          quizzes_taken?: number
+          topic_id?: string
+          understanding_level?: string
+          user_id?: string
+          videos_generated?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_progress_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          education_level: string
+          email: string
+          id: string
+          last_active_date: string | null
+          learning_style: string
+          name: string
+          streak_count: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          education_level?: string
+          email?: string
+          id: string
+          last_active_date?: string | null
+          learning_style?: string
+          name?: string
+          streak_count?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          education_level?: string
+          email?: string
+          id?: string
+          last_active_date?: string | null
+          learning_style?: string
+          name?: string
+          streak_count?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      questions: {
+        Row: {
+          concept: string
+          correct_index: number
+          difficulty: string
+          explanation: string
+          id: string
+          options: Json
+          position: number
+          prompt: string
+          quiz_id: string
+          user_id: string
+        }
+        Insert: {
+          concept?: string
+          correct_index?: number
+          difficulty?: string
+          explanation?: string
+          id?: string
+          options?: Json
+          position?: number
+          prompt: string
+          quiz_id: string
+          user_id: string
+        }
+        Update: {
+          concept?: string
+          correct_index?: number
+          difficulty?: string
+          explanation?: string
+          id?: string
+          options?: Json
+          position?: number
+          prompt?: string
+          quiz_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_attempts: {
+        Row: {
+          analysis: Json | null
+          answers: Json
+          created_at: string
+          id: string
+          percentage: number
+          quiz_id: string | null
+          score: number
+          topic_id: string | null
+          total: number
+          understanding_level: string
+          user_id: string
+        }
+        Insert: {
+          analysis?: Json | null
+          answers?: Json
+          created_at?: string
+          id?: string
+          percentage?: number
+          quiz_id?: string | null
+          score?: number
+          topic_id?: string | null
+          total?: number
+          understanding_level?: string
+          user_id: string
+        }
+        Update: {
+          analysis?: Json | null
+          answers?: Json
+          created_at?: string
+          id?: string
+          percentage?: number
+          quiz_id?: string | null
+          score?: number
+          topic_id?: string | null
+          total?: number
+          understanding_level?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "quizzes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempts_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quizzes: {
+        Row: {
+          created_at: string
+          difficulty: string
+          focus_concepts: string[]
+          id: string
+          is_adaptive: boolean
+          question_count: number
+          title: string
+          topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          difficulty?: string
+          focus_concepts?: string[]
+          id?: string
+          is_adaptive?: boolean
+          question_count?: number
+          title: string
+          topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          difficulty?: string
+          focus_concepts?: string[]
+          id?: string
+          is_adaptive?: boolean
+          question_count?: number
+          title?: string
+          topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quizzes_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendations: {
+        Row: {
+          action_label: string
+          action_route: string
+          body: string
+          created_at: string
+          done: boolean
+          id: string
+          priority: number
+          title: string
+          topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          action_label?: string
+          action_route?: string
+          body?: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          priority?: number
+          title: string
+          topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          action_label?: string
+          action_route?: string
+          body?: string
+          created_at?: string
+          done?: boolean
+          id?: string
+          priority?: number
+          title?: string
+          topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendations_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_materials: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          learning_plan: Json | null
+          source_type: string
+          summary: string | null
+          title: string
+          topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          learning_plan?: Json | null
+          source_type?: string
+          summary?: string | null
+          title: string
+          topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          learning_plan?: Json | null
+          source_type?: string
+          summary?: string | null
+          title?: string
+          topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_materials_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          title: string
+          user_id: string | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          title: string
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      videos: {
+        Row: {
+          created_at: string
+          id: string
+          provider: string
+          reason: string
+          script: string
+          status: string
+          status_message: string | null
+          title: string
+          topic_id: string | null
+          understanding_level: string
+          user_id: string
+          video_url: string | null
+          watched: boolean
+          weak_concepts: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          provider?: string
+          reason?: string
+          script?: string
+          status?: string
+          status_message?: string | null
+          title: string
+          topic_id?: string | null
+          understanding_level?: string
+          user_id: string
+          video_url?: string | null
+          watched?: boolean
+          weak_concepts?: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          provider?: string
+          reason?: string
+          script?: string
+          status?: string
+          status_message?: string | null
+          title?: string
+          topic_id?: string | null
+          understanding_level?: string
+          user_id?: string
+          video_url?: string | null
+          watched?: boolean
+          weak_concepts?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "videos_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weak_concepts: {
+        Row: {
+          concept: string
+          created_at: string
+          id: string
+          severity: number
+          status: string
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          concept: string
+          created_at?: string
+          id?: string
+          severity?: number
+          status?: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          concept?: string
+          created_at?: string
+          id?: string
+          severity?: number
+          status?: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weak_concepts_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
