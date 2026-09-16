@@ -102,7 +102,7 @@ function StudyPage() {
         content,
         source_type: content ? "text" : "topic",
         summary: result.summary,
-        learning_plan: result as unknown as Record<string, unknown>,
+        learning_plan: JSON.parse(JSON.stringify(result)),
       });
       toast.success("Learning plan ready.");
     } catch (error) {

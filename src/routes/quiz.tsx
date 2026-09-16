@@ -234,7 +234,7 @@ function QuizPage() {
         percentage,
         understanding_level: result.understanding_level ?? levelFromPercentage(percentage),
         answers: detailed,
-        analysis: result as unknown as Record<string, unknown>,
+        analysis: JSON.parse(JSON.stringify(result)),
       });
 
       if (topicId) {
