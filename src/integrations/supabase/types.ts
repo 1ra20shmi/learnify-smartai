@@ -410,12 +410,14 @@ export type Database = {
       videos: {
         Row: {
           created_at: string
+          duration_seconds: number | null
           id: string
           provider: string
           reason: string
           script: string
           status: string
           status_message: string | null
+          storage_path: string | null
           title: string
           topic_id: string | null
           understanding_level: string
@@ -426,12 +428,14 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          duration_seconds?: number | null
           id?: string
           provider?: string
           reason?: string
           script?: string
           status?: string
           status_message?: string | null
+          storage_path?: string | null
           title: string
           topic_id?: string | null
           understanding_level?: string
@@ -442,12 +446,14 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          duration_seconds?: number | null
           id?: string
           provider?: string
           reason?: string
           script?: string
           status?: string
           status_message?: string | null
+          storage_path?: string | null
           title?: string
           topic_id?: string | null
           understanding_level?: string
