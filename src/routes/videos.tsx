@@ -12,7 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { generateVideoLesson } from "@/lib/learnify.functions";
+import { generateSceneMedia, generateVideoLesson, planVideoScenes } from "@/lib/learnify.functions";
+import { composeLessonVideo, type ComposedScene } from "@/lib/video-composer";
+import { Progress } from "@/components/ui/progress";
 import { errorMessage, recordProgress, type Level } from "@/lib/learnify";
 
 export const Route = createFileRoute("/videos")({
@@ -50,7 +52,7 @@ function VideosPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("videos")
-        .select("id, title, reason, script, video_url, status, status_message, created_at")
+        .select("id, title, reason, script, video_url, storage_path, status, status_message, created_at")
         .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
@@ -142,28 +144,187 @@ function VideosPage() {
       ) : (
         <div className="space-y-4">
           {videos.map((video) => (
-            <Card key={video.id} className="shadow-card">
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <CardTitle className="text-base">{video.title}</CardTitle>
-                  <Badge variant="secondary">{video.status}</Badge>
-                </div>
-                <CardDescription>{video.reason}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {video.video_url ? (
-                  <video src={video.video_url} controls className="w-full rounded-lg" />
-                ) : (
-                  video.status_message && (
-                    <p className="text-muted-foreground text-sm">{video.status_message}</p>
-                  )
-                )}
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{video.script}</p>
-              </CardContent>
-            </Card>
+            <VideoCard key={video.id} video={video} userId={user!.id} />
           ))}
         </div>
       )}
     </AppShell>
+  );
+}
+
+type VideoRow = {
+  id: string;
+  title: string;
+  reason: string;
+  script: string;
+  video_url: string | null;
+  storage_path: string | null;
+  status: string;
+  status_message: string | null;
+};
+
+const STAGE_LABEL: Record<string, string> = {
+  planning: "Planning scenes…",
+  media: "Creating voice-over and pictures",
+  composing: "Assembling the video",
+  uploading: "Saving your video…",
+};
+
+function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
+  const queryClient = useQueryClient();
+  const runPlan = useServerFn(planVideoScenes);
+  const runMedia = useServerFn(generateSceneMedia);
+  const [stage, setStage] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [detail, setDetail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: signedUrl } = useQuery({
+    queryKey: ["video-url", video.storage_path],
+    enabled: Boolean(video.storage_path),
+    staleTime: 50 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from("lesson-videos")
+        .createSignedUrl(video.storage_path!, 60 * 60);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
+  const playUrl = signedUrl ?? video.video_url;
+
+  async function handleGenerateVideo() {
+    setError(null);
+    setProgress(0);
+    try {
+      setStage("planning");
+      const { scenes } = (await runPlan({ data: { title: video.title, script: video.script } })) as {
+        scenes: Array<{ heading: string; narration: string; image_prompt: string }>;
+      };
+
+      setStage("media");
+      const composed: ComposedScene[] = [];
+      for (let i = 0; i < scenes.length; i++) {
+        const s = scenes[i]!;
+        setDetail(`Scene ${i + 1} of ${scenes.length}`);
+        const media = (await runMedia({
+          data: { narration: s.narration, imagePrompt: s.image_prompt },
+        })) as { audioBase64: string; imageBase64: string; imageMime: string };
+        composed.push({ heading: s.heading, narration: s.narration, ...media });
+        setProgress(((i + 1) / scenes.length) * 100);
+      }
+
+      setStage("composing");
+      setDetail("Recording in real time — keep this tab open");
+      setProgress(0);
+      const { blob, mime, duration } = await composeLessonVideo(video.title, composed, (f) =>
+        setProgress(f * 100),
+      );
+
+      setStage("uploading");
+      setDetail("");
+      const ext = mime.includes("mp4") ? "mp4" : "webm";
+      const path = `${userId}/${video.id}.${ext}`;
+      const up = await supabase.storage
+        .from("lesson-videos")
+        .upload(path, blob, { contentType: mime, upsert: true });
+      if (up.error) throw new Error(`Could not save the video: ${up.error.message}`);
+      const { error: dbError } = await supabase
+        .from("videos")
+        .update({
+          storage_path: path,
+          status: "ready",
+          provider: "learnify-ai",
+          status_message: null,
+          duration_seconds: Math.round(duration),
+        })
+        .eq("id", video.id);
+      if (dbError) throw dbError;
+
+      await queryClient.invalidateQueries({ queryKey: ["videos"] });
+      toast.success("Your video is ready.");
+    } catch (err) {
+      const message = errorMessage(err, "Video generation failed. Please try again.");
+      setError(message);
+      toast.error(message);
+      await supabase
+        .from("videos")
+        .update({ status: "failed", status_message: message })
+        .eq("id", video.id);
+      void queryClient.invalidateQueries({ queryKey: ["videos"] });
+    } finally {
+      setStage(null);
+      setDetail("");
+    }
+  }
+
+  async function handleDownload() {
+    if (!playUrl) return;
+    try {
+      const res = await fetch(playUrl);
+      if (!res.ok) throw new Error(`Download failed (${res.status}).`);
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const ext = (video.storage_path ?? "").endsWith(".mp4") ? "mp4" : "webm";
+      a.download = `${video.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (err) {
+      toast.error(errorMessage(err, "Could not download the video."));
+    }
+  }
+
+  const statusLabel = playUrl ? "video ready" : video.status.replace(/_/g, " ");
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <CardTitle className="text-base">{video.title}</CardTitle>
+          <Badge variant={video.status === "failed" && !playUrl ? "destructive" : "secondary"}>
+            {statusLabel}
+          </Badge>
+        </div>
+        <CardDescription>{video.reason}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {playUrl ? (
+          <div className="space-y-2">
+            <video src={playUrl} controls className="w-full rounded-lg bg-muted" />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={handleDownload}>
+                Download video
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleGenerateVideo} disabled={stage !== null}>
+                Regenerate video
+              </Button>
+            </div>
+          </div>
+        ) : stage ? null : (
+          <div className="space-y-2">
+            {(error || (video.status !== "failed" && video.status_message)) && null}
+            {video.status === "failed" && video.status_message && !error && (
+              <p className="text-destructive text-sm">{video.status_message}</p>
+            )}
+            <Button onClick={handleGenerateVideo}>Generate video</Button>
+          </div>
+        )}
+
+        {stage && (
+          <div className="space-y-2 rounded-lg border p-4">
+            <p className="text-sm font-medium">{STAGE_LABEL[stage]}</p>
+            {detail && <p className="text-muted-foreground text-xs">{detail}</p>}
+            <Progress value={stage === "planning" || stage === "uploading" ? undefined : progress} />
+          </div>
+        )}
+        {error && <p className="text-destructive text-sm">{error}</p>}
+
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Lesson script</summary>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{video.script}</p>
+        </details>
+      </CardContent>
+    </Card>
   );
 }
