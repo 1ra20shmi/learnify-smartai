@@ -329,6 +329,65 @@ Return JSON: { "title": string (short video title), "script": string (the full n
   });
 
 /* ------------------------------------------------------------------ */
+/* Rendered video: script -> scenes -> narration + images              */
+/* ------------------------------------------------------------------ */
+
+export type VideoScene = { heading: string; narration: string; image_prompt: string };
+
+export const planVideoScenes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ title: z.string().min(1).max(300), script: z.string().min(20).max(12000) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { callAIJson } = await import("./ai.server");
+    try {
+      const result = await callAIJson<{ scenes: VideoScene[] }>({
+        system:
+          "You are a video editor turning a narration script into scenes for a simple educational slideshow video.",
+        prompt: `Video title: ${data.title}
+Script:
+"""${data.script}"""
+
+Split the script into 4 to 7 sequential scenes. Keep the narration faithful to the script (you may lightly tidy it and must remove any [bracketed visual cues] from narration). Each scene narration 30-110 words.
+Return JSON: { "scenes": [{ "heading": string (max 6 words, on-screen title), "narration": string, "image_prompt": string (a concrete visual description for an illustration of this scene, no text in image) }] }`,
+      });
+      const scenes = (result.scenes ?? [])
+        .filter((s) => s && typeof s.narration === "string" && s.narration.trim().length > 0)
+        .slice(0, 8)
+        .map((s) => ({
+          heading: String(s.heading ?? "").slice(0, 80),
+          narration: s.narration.trim().slice(0, 1200),
+          image_prompt: String(s.image_prompt ?? s.heading ?? data.title).slice(0, 600),
+        }));
+      if (scenes.length === 0) throw new Error("Could not split the script into scenes. Please try again.");
+      return { scenes };
+    } catch (error) {
+      fail(error);
+    }
+  });
+
+export const generateSceneMedia = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ narration: z.string().min(1).max(1500), imagePrompt: z.string().min(1).max(800) })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { generateNarration, generateSceneImage } = await import("./media.server");
+    try {
+      const [audio, image] = await Promise.all([
+        generateNarration(data.narration),
+        generateSceneImage(data.imagePrompt),
+      ]);
+      return { audioBase64: audio, audioMime: "audio/wav", imageBase64: image, imageMime: "image/jpeg" };
+    } catch (error) {
+      fail(error);
+    }
+  });
+
+/* ------------------------------------------------------------------ */
 /* Recommendations                                                     */
 /* ------------------------------------------------------------------ */
 
