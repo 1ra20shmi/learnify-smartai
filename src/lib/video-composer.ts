@@ -196,7 +196,7 @@ export async function composeLessonVideo(
   });
 
   const blob = await new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0]! }));
     recorder.stop();
   });
   stream.getTracks().forEach((tr) => tr.stop());
