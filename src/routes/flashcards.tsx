@@ -89,7 +89,7 @@ function FlashcardsPage() {
       const result = (await runGenerate({
         data: {
           topic: topic.title,
-          count: 8,
+          count: 1,
           level: (progress.data?.understanding_level ?? "beginner") as Level,
           concepts: (weak.data ?? []).map((w) => w.concept),
         },
@@ -114,7 +114,7 @@ function FlashcardsPage() {
 
       await recordProgress({ userId: user.id, topicId: topic.id, flashcards: result.cards.length });
       void queryClient.invalidateQueries({ queryKey: ["flashcards"] });
-      toast.success("New flashcards added.");
+      toast.success("New flashcard added.");
     } catch (error) {
       toast.error(errorMessage(error, "Could not create flashcards."));
     } finally {
@@ -143,7 +143,7 @@ function FlashcardsPage() {
             <TopicPicker value={topicId} onChange={setTopicId} />
           </div>
           <Button onClick={handleGenerate} disabled={busy}>
-            {busy ? "Creating…" : "Generate 8 flashcards"}
+            {busy ? "Creating…" : "Generate a flashcard"}
           </Button>
         </CardContent>
       </Card>

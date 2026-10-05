@@ -248,7 +248,7 @@ export const generateFlashcards = createServerFn({ method: "POST" })
     z
       .object({
         topic: z.string().min(1).max(200),
-        count: z.number().int().min(3).max(20).default(8),
+        count: z.number().int().min(1).max(20).default(1),
         level: levelEnum.default("beginner"),
         concepts: z.array(z.string().max(120)).max(12).default([]),
         material: z.string().max(8000).default(""),
