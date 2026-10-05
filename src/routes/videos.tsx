@@ -264,10 +264,23 @@ function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
       const res = await fetch(playUrl);
       if (!res.ok) throw new Error(`Download failed (${res.status}).`);
       const blob = await res.blob();
+      const ext = (video.storage_path ?? "").endsWith(".mp4") ? "mp4" : "webm";
+      const name = `${video.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${ext}`;
+      // On phones (especially iPhone home-screen apps) the share sheet is the
+      // reliable way to save a video to Photos/Files.
+      const file = new File([blob], name, { type: blob.type || `video/${ext}` });
+      const isTouch = window.matchMedia("(pointer: coarse)").matches;
+      if (isTouch && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: video.title });
+          return;
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return;
+        }
+      }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      const ext = (video.storage_path ?? "").endsWith(".mp4") ? "mp4" : "webm";
-      a.download = `${video.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.${ext}`;
+      a.download = name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (err) {
