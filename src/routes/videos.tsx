@@ -291,13 +291,33 @@ function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
       <CardContent className="space-y-4">
         {playUrl ? (
           <div className="space-y-2">
-            <video src={playUrl} controls className="w-full rounded-lg bg-muted" />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={handleDownload}>
+            <div className="bg-muted relative aspect-video w-full overflow-hidden rounded-lg">
+              <video
+                src={playUrl}
+                controls
+                playsInline
+                preload="metadata"
+                controlsList="nodownload"
+                className="absolute inset-0 h-full w-full object-contain"
+              />
+            </div>
+            {(video.storage_path ?? "").endsWith(".webm") && (
+              <p className="text-muted-foreground text-xs">
+                This video uses an older format that may not play on some phones. Tap “Regenerate as MP4” to fix it.
+              </p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button variant="outline" size="sm" onClick={handleDownload} className="w-full sm:w-auto">
                 Download video
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleGenerateVideo} disabled={stage !== null}>
-                Regenerate video
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleGenerateVideo}
+                disabled={stage !== null}
+                className="w-full sm:w-auto"
+              >
+                {(video.storage_path ?? "").endsWith(".webm") ? "Regenerate as MP4" : "Regenerate video"}
               </Button>
             </div>
           </div>

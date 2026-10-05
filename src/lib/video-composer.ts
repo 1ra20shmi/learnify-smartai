@@ -59,7 +59,15 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
 }
 
 function pickMime(): string {
-  const options = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+  // MP4 (H.264/AAC) first: plays natively on iPhone, Android and desktop.
+  const options = [
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4;codecs=avc1,mp4a",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ];
   for (const m of options) if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) return m;
   throw new Error("This browser cannot record video. Please use a recent Chrome, Edge or Firefox.");
 }
@@ -188,7 +196,7 @@ export async function composeLessonVideo(
   });
 
   const blob = await new Promise<Blob>((resolve) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] }));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0]! }));
     recorder.stop();
   });
   stream.getTracks().forEach((tr) => tr.stop());
