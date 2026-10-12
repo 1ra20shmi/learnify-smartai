@@ -3,6 +3,7 @@ import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { TopicPicker, useTopics } from "@/components/TopicPicker";
@@ -94,6 +95,7 @@ function QuizPage() {
   const [submitting, setSubmitting] = useState(false);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [score, setScore] = useState<number | null>(null);
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (search.topic) setTopicId(search.topic);
@@ -135,6 +137,7 @@ function QuizPage() {
     setGenerating(true);
     setAnalysis(null);
     setScore(null);
+    setSubmitted(false);
     setAnswers({});
     setQuestions([]);
     try {
@@ -214,6 +217,7 @@ function QuizPage() {
       const correct = detailed.filter((a) => a.isCorrect).length;
       const percentage = Math.round((correct / questions.length) * 100);
       setScore(correct);
+      setSubmitted(true); // reveal per-question feedback immediately
 
       const result = (await runAnalyze({
         data: {
@@ -347,26 +351,40 @@ function QuizPage() {
                 <CardContent className="space-y-2">
                   {q.options.map((option, i) => {
                     const selected = chosen === i;
-                    const reveal = analysis !== null;
+                    const reveal = submitted;
                     const isCorrect = i === q.correct_index;
+                    const tone = reveal && isCorrect
+                      ? "border-2 border-success bg-success/15 text-foreground"
+                      : reveal && selected
+                        ? "border-2 border-destructive bg-destructive/10 text-foreground"
+                        : selected
+                          ? "border-primary bg-accent"
+                          : reveal
+                            ? "opacity-70"
+                            : "hover:bg-accent";
                     return (
                       <button
                         key={i}
                         type="button"
                         disabled={reveal}
                         onClick={() => setAnswers((prev) => ({ ...prev, [q.position]: i }))}
-                        className={[
-                          "w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors",
-                          selected ? "border-primary bg-accent" : "hover:bg-accent",
-                          reveal && isCorrect ? "border-primary bg-accent" : "",
-                          reveal && selected && !isCorrect ? "border-destructive" : "",
-                        ].join(" ")}
+                        aria-pressed={selected}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${tone}`}
                       >
-                        {option}
+                        <span>{option}</span>
+                        {reveal && isCorrect && <CheckCircle2 className="text-success h-5 w-5 shrink-0" aria-label="Correct option" />}
+                        {reveal && selected && !isCorrect && <XCircle className="text-destructive h-5 w-5 shrink-0" aria-label="Your incorrect choice" />}
                       </button>
                     );
                   })}
-                  {analysis && q.explanation && (
+                  {submitted && (
+                    chosen === q.correct_index ? (
+                      <p className="text-success flex items-center gap-1 pt-2 text-sm font-semibold"><CheckCircle2 className="h-4 w-4" /> Correct answer!</p>
+                    ) : (
+                      <p className="text-destructive flex items-center gap-1 pt-2 text-sm font-semibold"><XCircle className="h-4 w-4" /> Incorrect answer.</p>
+                    )
+                  )}
+                  {submitted && q.explanation && (
                     <p className="text-muted-foreground pt-2 text-sm">{q.explanation}</p>
                   )}
                 </CardContent>
@@ -374,10 +392,14 @@ function QuizPage() {
             );
           })}
 
-          {questions.length > 0 && !analysis && (
+          {questions.length > 0 && !submitted && (
             <Button onClick={handleSubmit} disabled={submitting} size="lg">
               {submitting ? "Checking…" : "Submit answers"}
             </Button>
+          )}
+
+          {submitted && score !== null && !analysis && (
+            <Card className="shadow-card"><CardHeader><CardTitle>Result: {score}/{questions.length}</CardTitle><CardDescription>Analysing your answers…</CardDescription></CardHeader></Card>
           )}
 
           {analysis && (

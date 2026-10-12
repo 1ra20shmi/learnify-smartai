@@ -12,8 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { generateSceneMedia, generateVideoLesson, planVideoScenes } from "@/lib/learnify.functions";
-import { composeLessonVideo, type ComposedScene } from "@/lib/video-composer";
+import { generateVideoLesson } from "@/lib/learnify.functions";
+import { startVideoJob, useVideoJob } from "@/lib/video-jobs";
 import { Progress } from "@/components/ui/progress";
 import { errorMessage, recordProgress, type Level } from "@/lib/learnify";
 
@@ -164,20 +164,19 @@ type VideoRow = {
 };
 
 const STAGE_LABEL: Record<string, string> = {
-  planning: "Planning scenes…",
-  media: "Creating voice-over and pictures",
+  pending: "Pending — planning scenes…",
+  generating: "Generating voice-over and pictures",
   composing: "Assembling the video",
   uploading: "Saving your video…",
+  completed: "Completed",
 };
 
 function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
   const queryClient = useQueryClient();
-  const runPlan = useServerFn(planVideoScenes);
-  const runMedia = useServerFn(generateSceneMedia);
-  const [stage, setStage] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [detail, setDetail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const job = useVideoJob(video.id);
+  const running = job && !["completed", "failed"].includes(job.status);
+  const stage = running ? job.status : null;
+  const error = job?.status === "failed" ? job.error ?? null : null;
 
   const { data: signedUrl } = useQuery({
     queryKey: ["video-url", video.storage_path],
@@ -193,69 +192,12 @@ function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
   });
   const playUrl = signedUrl ?? video.video_url;
 
-  async function handleGenerateVideo() {
-    setError(null);
-    setProgress(0);
-    try {
-      setStage("planning");
-      const { scenes } = (await runPlan({ data: { title: video.title, script: video.script } })) as {
-        scenes: Array<{ heading: string; narration: string; image_prompt: string }>;
-      };
-
-      setStage("media");
-      const composed: ComposedScene[] = [];
-      for (let i = 0; i < scenes.length; i++) {
-        const s = scenes[i]!;
-        setDetail(`Scene ${i + 1} of ${scenes.length}`);
-        const media = (await runMedia({
-          data: { narration: s.narration, imagePrompt: s.image_prompt },
-        })) as { audioBase64: string; imageBase64: string; imageMime: string };
-        composed.push({ heading: s.heading, narration: s.narration, ...media });
-        setProgress(((i + 1) / scenes.length) * 100);
-      }
-
-      setStage("composing");
-      setDetail("Recording in real time — keep this tab open");
-      setProgress(0);
-      const { blob, mime, duration } = await composeLessonVideo(video.title, composed, (f) =>
-        setProgress(f * 100),
-      );
-
-      setStage("uploading");
-      setDetail("");
-      const ext = mime.includes("mp4") ? "mp4" : "webm";
-      const path = `${userId}/${video.id}.${ext}`;
-      const up = await supabase.storage
-        .from("lesson-videos")
-        .upload(path, blob, { contentType: mime, upsert: true });
-      if (up.error) throw new Error(`Could not save the video: ${up.error.message}`);
-      const { error: dbError } = await supabase
-        .from("videos")
-        .update({
-          storage_path: path,
-          status: "ready",
-          provider: "learnify-ai",
-          status_message: null,
-          duration_seconds: Math.round(duration),
-        })
-        .eq("id", video.id);
-      if (dbError) throw dbError;
-
-      await queryClient.invalidateQueries({ queryKey: ["videos"] });
-      toast.success("Your video is ready.");
-    } catch (err) {
-      const message = errorMessage(err, "Video generation failed. Please try again.");
-      setError(message);
-      toast.error(message);
-      await supabase
-        .from("videos")
-        .update({ status: "failed", status_message: message })
-        .eq("id", video.id);
+  function handleGenerateVideo() {
+    toast.message("Video generation started — you can keep using the app.");
+    startVideoJob(video, userId, () => {
       void queryClient.invalidateQueries({ queryKey: ["videos"] });
-    } finally {
-      setStage(null);
-      setDetail("");
-    }
+      void queryClient.invalidateQueries({ queryKey: ["video-url"] });
+    });
   }
 
   async function handleDownload() {
@@ -340,18 +282,23 @@ function VideoCard({ video, userId }: { video: VideoRow; userId: string }) {
             {video.status === "failed" && video.status_message && !error && (
               <p className="text-destructive text-sm">{video.status_message}</p>
             )}
-            <Button onClick={handleGenerateVideo}>Generate video</Button>
+            <Button onClick={handleGenerateVideo}>{video.status === "failed" || error ? "Retry video" : "Generate video"}</Button>
           </div>
         )}
 
         {stage && (
           <div className="space-y-2 rounded-lg border p-4">
             <p className="text-sm font-medium">{STAGE_LABEL[stage]}</p>
-            {detail && <p className="text-muted-foreground text-xs">{detail}</p>}
-            <Progress value={stage === "planning" || stage === "uploading" ? undefined : progress} />
+            {job?.detail && <p className="text-muted-foreground text-xs">{job.detail}</p>}
+            <Progress value={stage === "pending" || stage === "uploading" ? undefined : job?.progress} />
           </div>
         )}
-        {error && <p className="text-destructive text-sm">{error}</p>}
+        {error && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-destructive text-sm">{error}</p>
+            {playUrl && <Button size="sm" variant="outline" onClick={handleGenerateVideo}>Retry</Button>}
+          </div>
+        )}
 
         <details>
           <summary className="cursor-pointer text-sm font-medium">Lesson script</summary>
