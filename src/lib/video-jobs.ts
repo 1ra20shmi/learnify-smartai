@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/learnify";
 import { composeLessonVideo, type ComposedScene } from "@/lib/video-composer";
 
 export type JobStatus = "pending" | "generating" | "composing" | "uploading" | "completed" | "failed";
-export type VideoJob = { status: JobStatus; progress: number; detail: string; error?: string };
+export type VideoJob = { status: JobStatus; progress: number; detail: string; error?: string | undefined };
 
 const CONCURRENCY = 3;
 const jobs = new Map<string, VideoJob>();
