@@ -23,12 +23,12 @@ export const Route = createFileRoute("/study")({
       { title: "Study material — Learnify AI" },
       {
         name: "description",
-        content: "Paste your notes and get an AI learning plan plus an explanation at your level.",
+        content: "Pick a topic and get an AI learning plan plus an explanation at your level.",
       },
       { property: "og:title", content: "Study material — Learnify AI" },
       {
         property: "og:description",
-        content: "Turn any study material into a personalized learning plan.",
+        content: "Turn any topic into a personalized learning plan.",
       },
     ],
   }),
