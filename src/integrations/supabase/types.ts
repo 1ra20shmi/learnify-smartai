@@ -386,6 +386,10 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          objectives: string[]
+          parent_id: string | null
+          position: number
+          subtopics: string[]
           title: string
           user_id: string | null
         }
@@ -394,6 +398,10 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          objectives?: string[]
+          parent_id?: string | null
+          position?: number
+          subtopics?: string[]
           title: string
           user_id?: string | null
         }
@@ -402,10 +410,22 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          objectives?: string[]
+          parent_id?: string | null
+          position?: number
+          subtopics?: string[]
           title?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "topics_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       videos: {
         Row: {

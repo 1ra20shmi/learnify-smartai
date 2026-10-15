@@ -15,6 +15,13 @@
       "when": 1790258636461,
       "tag": "0001_lesson_videos_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792078727835,
+      "tag": "0002_subject_chapters",
+      "breakpoints": true
     }
   ]
 }
